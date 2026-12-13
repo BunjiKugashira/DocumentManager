@@ -1,0 +1,20 @@
+<Project>
+  <PropertyGroup>
+    <RootPackageJson>$(MSBuildThisFileDirectory)../../package.json</RootPackageJson>
+  </PropertyGroup>
+  <Target Name="SetRootPackageVersion" BeforeTargets="GetAssemblyVersion;GenerateNuspec">
+    <Exec Command="node -e &quot;const version = require(process.argv[1]).version; if (typeof version !== 'string' || !version || version !== version.trim()) throw new Error('package.json must contain a version without surrounding whitespace'); console.log(version);&quot; &quot;$(RootPackageJson)&quot;" ConsoleToMSBuild="true" StandardOutputImportance="Low">
+      <Output TaskParameter="ConsoleOutput" PropertyName="_RootPackageVersion" />
+    </Exec>
+    <GetAssemblyVersion NuGetVersion="$(_RootPackageVersion)">
+      <Output TaskParameter="AssemblyVersion" PropertyName="_RootAssemblyVersion" />
+    </GetAssemblyVersion>
+    <Error Condition="'$(AssemblyVersion)' != '' And '$(AssemblyVersion)' != '$(_RootAssemblyVersion)'" Text="AssemblyVersion must match the root package.json." />
+    <Error Condition="'$(FileVersion)' != '' And '$(FileVersion)' != '$(_RootAssemblyVersion)'" Text="FileVersion must match the root package.json." />
+    <Error Condition="'$(InformationalVersion)' != '' And '$(InformationalVersion)' != '$(_RootPackageVersion)'" Text="InformationalVersion must match the root package.json." />
+    <PropertyGroup>
+      <Version>$(_RootPackageVersion)</Version>
+      <PackageVersion>$(Version)</PackageVersion>
+    </PropertyGroup>
+  </Target>
+</Project>

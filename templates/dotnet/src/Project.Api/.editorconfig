@@ -1,0 +1,5 @@
+root = false
+
+[*.cs]
+dotnet_diagnostic.CA1502.severity = error
+dotnet_sort_system_directives_first = false

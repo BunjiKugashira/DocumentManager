@@ -1,0 +1,90 @@
+name: Tests
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  project-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: postgresql://postgres@localhost:5432/postgres
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run prisma:generate
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm run test:pr-changelog
+      - run: node --test .github/release/release.test.cjs
+      - run: node --test .github/release/version.test.cjs
+      - run: node --test .github/rulesets/rulesets.test.cjs
+      - name: Validate develop version
+        if: github.base_ref == 'develop'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node .github/release/check-develop.cjs
+      - name: Validate release version
+        if: github.base_ref == 'main'
+        uses: actions/github-script@v9
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        with:
+          script: |
+            const { assertTagUnused, checkVersions, readBasePackage } = require("./.github/release/release.cjs");
+            const version = checkVersions(readBasePackage(process.env.BASE_SHA), require("./package.json"), require("./package-lock.json"));
+            await assertTagUnused(github, context.repo.owner, context.repo.repo, version);
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Check the running application and database
+        run: |
+          npm run start -- -p 3000 > /tmp/next-start.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://localhost:3000/ -o /dev/null; then
+              break
+            fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then
+              cat /tmp/next-start.log
+              exit 1
+            fi
+            sleep 1
+          done
+          node --input-type=module <<'NODE'
+          import { chromium, expect } from "@playwright/test";
+
+          const browser = await chromium.launch();
+          try {
+            const page = await browser.newPage();
+            await page.goto("http://localhost:3000/");
+            await page.waitForLoadState("networkidle");
+            await page.getByRole("button", { name: "Check database" }).click();
+            await expect(page.getByText("Database is available.")).toBeVisible();
+          } finally {
+            await browser.close();
+          }
+          NODE

@@ -1,0 +1,3 @@
+{
+  "nodejs-testing.include": ["./", ".github/pr-changelog", ".github/release", ".github/rulesets"]
+}

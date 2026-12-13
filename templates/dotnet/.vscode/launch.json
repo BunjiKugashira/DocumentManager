@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Start .NET API",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "Build .NET API",
+      "program": "${workspaceFolder}/src/Project.Api/bin/Debug/net11.0/Project.Api.dll",
+      "cwd": "${workspaceFolder}/src/Project.Api",
+      "console": "integratedTerminal"
+    }
+  ]
+}
