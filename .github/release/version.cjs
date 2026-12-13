@@ -26,14 +26,19 @@ const COMMIT_MUTATION = `
 
 /**
  * Calculate the next version from the base and non-merge commit messages.
- * @param {string} base Valid semantic version on the target branch.
+ * @param {string|object} base Valid semantic version or base package on the target branch.
  * @param {string[]} messages Conventional Commit messages.
  * @returns {Promise<string>} The next major, minor, or patch version.
  * @throws {Error} If the version or commit messages cannot be parsed.
  */
 async function nextVersion(base, messages) {
-  if (typeof base !== "string" || !SEMVER.test(base) || !semver.valid(base)) {
+  let baseVersion = typeof base === "string" ? base : base?.version;
+  if (typeof baseVersion !== "string" || !SEMVER.test(baseVersion) || !semver.valid(baseVersion)) {
     throw new Error("The base project version must be a valid semantic version.");
+  }
+  if (typeof base === "object" &&
+      base?.name === "repository-template-for-ai-agent-cooperation") {
+    baseVersion = "0.0.1";
   }
   if (!Array.isArray(messages) || messages.some((message) => typeof message !== "string")) {
     throw new Error("Invalid pull request commit messages.");
@@ -45,7 +50,7 @@ async function nextVersion(base, messages) {
   const commits = await Promise.all(messages.map((message) => parse(message, undefined, preset.parser)));
   const level = commits.some((commit) => commit.notes.length > 0) ? "major" :
     commits.some((commit) => commit.type?.toLowerCase() === "feat") ? "minor" : "patch";
-  const version = semver.inc(base, level);
+  const version = semver.inc(baseVersion, level);
   if (version === null) throw new Error("Cannot increment the base project version.");
   return version;
 }
@@ -92,7 +97,7 @@ async function updatePullRequestVersion(github, owner, repo, number, writer) {
     readFile(github, owner, repo, "package.json", snapshot.head),
     readFile(github, owner, repo, "package-lock.json", snapshot.head),
   ]);
-  const version = await nextVersion(JSON.parse(baseText).version, snapshot.messages);
+  const version = await nextVersion(JSON.parse(baseText), snapshot.messages);
   const files = versionedFiles(packageText, lockText, version);
   const currentPull = await readPull(github, owner, repo, number, snapshot);
   if (currentPull.head.ref !== pull.head.ref) {
@@ -124,7 +129,7 @@ async function updatePullRequestVersion(github, owner, repo, number, writer) {
  * @throws {Error} If the version or lockfile is invalid or out of date.
  */
 async function validatePullRequestVersion(base, current, lock, messages) {
-  const expected = await nextVersion(base?.version, messages);
+  const expected = await nextVersion(base, messages);
   const version = checkVersions(null, current, lock);
   if (version !== expected) {
     throw new Error(`The pull request version must be ${expected}; update the branch or rerun version automation.`);
