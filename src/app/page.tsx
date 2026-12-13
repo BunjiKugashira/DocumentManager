@@ -6,7 +6,7 @@ import { healthResponseSchema } from "../lib/health-response";
 import { checkDatabase } from "./database-action";
 
 /**
- * Renders the project starter page.
+ * Renders the application foundation page.
  *
  * @returns The home page.
  */
@@ -33,8 +33,8 @@ export default function Home() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-2xl flex-col justify-center gap-6 p-8">
-      <h1 className="text-3xl font-bold">Project starter</h1>
-      <p>Check that the application can reach its PostgreSQL database.</p>
+      <h1 className="text-3xl font-bold">AI-Assisted Scanner</h1>
+      <p>Check that the application can reach PostgreSQL.</p>
       <button
         className="w-fit rounded bg-blue-700 px-4 py-2 text-white disabled:opacity-50"
         disabled={checking}
