@@ -61,7 +61,9 @@ function assertMatchingKeys(catalogs: Record<string, TranslationCatalog>): void 
 export async function loadTranslationCatalogs(
   directory = path.join(process.cwd(), "translations"),
 ): Promise<TranslationCatalogs> {
-  const entries = await readdir(directory, { withFileTypes: true });
+  const entries = await readdir(/* turbopackIgnore: true */ directory, {
+    withFileTypes: true,
+  });
   const catalogFiles = entries
     .filter((entry) => entry.isFile() && entry.name.endsWith(".json"))
     .map((entry) => entry.name)
