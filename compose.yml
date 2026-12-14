@@ -3,19 +3,22 @@ services:
     build:
       context: .
       target: production
+    container_name: documentmanager
     depends_on:
       database:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://documentmanager:documentmanager_dev@database:5432/documentmanager
       HOSTNAME: 0.0.0.0
-    ports:
-      - "127.0.0.1:3000:3000"
     volumes:
       - ./translations:/app/translations:ro
+    networks:
+      - documentmanager-network
+    restart: unless-stopped
 
   database:
     image: postgres:17-alpine
+    container_name: documentmanager-database
     environment:
       POSTGRES_DB: documentmanager
       POSTGRES_PASSWORD: documentmanager_dev
@@ -27,6 +30,14 @@ services:
       retries: 5
     volumes:
       - database-data:/var/lib/postgresql/data
+    networks:
+      - documentmanager-network
+    restart: unless-stopped
 
 volumes:
   database-data:
+
+networks:
+  documentmanager-network:
+    external: true
+    name: inf-network

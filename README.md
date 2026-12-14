@@ -35,7 +35,7 @@ Start the application and its PostgreSQL service locally:
 docker compose up --build -d
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The database uses a
+Open [https://documentmanager.test](https://documentmanager.test). The database uses a
 named volume, and `translations/` is mounted read-only so catalog changes are
 available without rebuilding the image. This Compose configuration binds the
 web application to localhost; use a reverse proxy for remote access.
