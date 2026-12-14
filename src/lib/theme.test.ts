@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { resolveTheme, type ResolvedTheme } from "./theme";
+import { type ResolvedTheme,resolveTheme } from "./theme";
 
 describe("theme resolution", () => {
   it("honors an explicit light or dark choice", () => {
