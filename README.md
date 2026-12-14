@@ -17,6 +17,7 @@ Browser interaction is responsive and optional for the headless scanner workflow
 - [Repository setup guide](repository-setup.md)
 - [Project setup roadmap](project-setup-roadmap.md)
 - [Contribution guidelines](contribution-guidelines/README.md)
+- [Translation catalogs](translations/README.md)
 
 ## Repository boundaries
 
@@ -25,3 +26,19 @@ The [Visual Studio Code integration](.vscode/README.md) supports the shared
 development environment. GitHub automation is documented under
 [.github/](.github/README.md). Optional template material remains under
 [templates/](templates/README.md) until its setup is completed or it is removed.
+
+## Run with Docker Compose
+
+Start the application and its PostgreSQL service locally:
+
+```sh
+docker compose up --build -d
+```
+
+Open [http://localhost:3000](http://localhost:3000). The database uses a
+named volume, and `translations/` is mounted read-only so catalog changes are
+available without rebuilding the image. This Compose configuration binds the
+web application to localhost; use a reverse proxy for remote access.
+
+Stop the services with `docker compose down`. The database volume is retained
+unless it is explicitly removed.
