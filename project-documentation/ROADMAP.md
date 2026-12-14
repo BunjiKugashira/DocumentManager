@@ -11,9 +11,9 @@ Bei jedem Meilenstein: die zugehörigen fachlichen Spezifikationen lesen, offene
 ## A – Grundlage und Erfassung
 
 ### 1. Projektgrundlage und UI-Shell
-- [ ] React/Node.js/TypeScript, PostgreSQL, Prisma, Zod, Server Actions, Docker Compose; Betrieb auf Mini-PC vorbereiten.
-- [ ] Responsives Layout, Übersetzungen de/en, Theme Light/Dark/System (Default System), Präferenzen und vollständiges Cookie-Opt-in inkl. Anleitung, Einstellungen und Widerruf.
-- [ ] Grundnavigation, Dashboard und Status-/Fehlerkomponenten, minimale persistente Konfiguration.
+- [x] React/Node.js/TypeScript, PostgreSQL, Prisma, Zod, Server Actions, Docker Compose; Betrieb auf Mini-PC vorbereiten.
+- [x] Responsives Layout, Übersetzungen de/en, Theme Light/Dark/System (Default System), Präferenzen und vollständiges Cookie-Opt-in inkl. Anleitung, Einstellungen und Widerruf.
+- [x] Grundnavigation, Dashboard und Status-/Fehlerkomponenten, minimale persistente Konfiguration.
 - **Abnahme:** Anwendung startet in Docker; DB erreichbar; auf PC/Handy bedienbar, Themen/Sprache wechseln; ohne Consent keine Cookies; mit Consent Präferenzen persistent.
 - Spezifikation: [Architektur](docs/architecture.md), [UI](docs/ui.md).
 
