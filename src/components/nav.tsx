@@ -4,9 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import type { TranslationKey } from "@/lib/i18n";
-import { t } from "@/lib/i18n";
 
-import { useUI } from "./ui-provider";
+import { useTranslation } from "./ui-provider";
 
 /** Navigation items shown in the header. */
 const NAV_ITEMS: ReadonlyArray<{ href: string; key: TranslationKey }> = [
@@ -22,7 +21,7 @@ const NAV_ITEMS: ReadonlyArray<{ href: string; key: TranslationKey }> = [
  * @returns The header navigation element.
  */
 export function Nav() {
-  const { locale } = useUI();
+  const t = useTranslation();
   const pathname = usePathname();
 
   return (
@@ -32,7 +31,7 @@ export function Nav() {
         className="mx-auto flex max-w-5xl items-center gap-1 px-4 py-3 sm:gap-2"
       >
         <span className="me-2 hidden text-sm font-semibold sm:inline">
-          {t(locale, "app.title")}
+          {t("app.title")}
         </span>
         {NAV_ITEMS.map((item) => {
           const active = pathname === item.href;
@@ -47,7 +46,7 @@ export function Nav() {
               href={item.href}
               aria-current={active ? "page" : undefined}
             >
-              {t(locale, item.key)}
+              {t(item.key)}
             </Link>
           );
         })}

@@ -5,9 +5,8 @@ import { useState } from "react";
 import { CookieBanner } from "@/components/cookie-banner";
 import { Nav } from "@/components/nav";
 import { StatusCard } from "@/components/status-card";
-import { useUI } from "@/components/ui-provider";
+import { useTranslation } from "@/components/ui-provider";
 import { healthResponseSchema } from "@/lib/health-response";
-import { t } from "@/lib/i18n";
 
 import { checkDatabase } from "./database-action";
 
@@ -18,7 +17,7 @@ import { checkDatabase } from "./database-action";
  * @returns The dashboard page.
  */
 export default function Home() {
-  const { locale } = useUI();
+  const t = useTranslation();
   const [dbMessage, setDbMessage] = useState("");
   const [checking, setChecking] = useState(false);
 
@@ -28,12 +27,12 @@ export default function Home() {
     try {
       const response = await checkDatabase();
       if (!healthResponseSchema.safeParse(response).success) {
-        setDbMessage(t(locale, "dashboard.dbFail"));
+        setDbMessage(t("dashboard.dbFail"));
         return;
       }
-      setDbMessage(t(locale, "dashboard.dbOk"));
+      setDbMessage(t("dashboard.dbOk"));
     } catch {
-      setDbMessage(t(locale, "dashboard.dbFail"));
+      setDbMessage(t("dashboard.dbFail"));
     } finally {
       setChecking(false);
     }
@@ -44,10 +43,10 @@ export default function Home() {
       <Nav />
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-8">
         <h1 className="text-2xl font-bold sm:text-3xl">
-          {t(locale, "dashboard.title")}
+          {t("dashboard.title")}
         </h1>
         <p className="mt-1 text-sm text-muted">
-          {t(locale, "dashboard.lead")}
+          {t("dashboard.lead")}
         </p>
 
         {/* Subsystem status cards */}
@@ -55,22 +54,18 @@ export default function Home() {
           <StatusCard
             labelKey="status.scanner"
             detailKey="status.scannerDetail"
-            locale={locale}
           />
           <StatusCard
             labelKey="status.reading"
             detailKey="status.readingDetail"
-            locale={locale}
           />
           <StatusCard
             labelKey="status.classification"
             detailKey="status.classificationDetail"
-            locale={locale}
           />
           <StatusCard
             labelKey="status.storage"
             detailKey="status.storageDetail"
-            locale={locale}
           />
         </div>
 
@@ -82,7 +77,7 @@ export default function Home() {
             onClick={handleCheckDatabase}
             type="button"
           >
-            {checking ? t(locale, "dashboard.dbChecking") : t(locale, "dashboard.dbCheck")}
+            {checking ? t("dashboard.dbChecking") : t("dashboard.dbCheck")}
           </button>
           <p aria-live="polite" className="mt-2 text-sm">
             {dbMessage}
@@ -96,13 +91,13 @@ export default function Home() {
             disabled
             type="button"
           >
-            {t(locale, "dashboard.scanAction")}
+            {t("dashboard.scanAction")}
           </button>
         </section>
 
         {/* Milestone note */}
         <p className="mt-8 text-xs text-muted">
-          {t(locale, "dashboard.milestone")}
+          {t("dashboard.milestone")}
         </p>
       </main>
 

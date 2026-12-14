@@ -2,53 +2,21 @@
 
 import { useState } from "react";
 
+import type { TranslationKey } from "@/lib/i18n";
+
+import { useTranslation } from "./ui-provider";
+
 /** Browser names shown in the instructions. */
 const BROWSERS: ReadonlyArray<{
-  instructions: { de: string; en: string };
+  key: TranslationKey;
   name: string;
 }> = [
-  {
-    instructions: {
-      de: "Einstellungen → Datenschutz & Sicherheit → Cookies und Website-Daten → Hinzufügen…",
-      en: "Settings → Privacy & Security → Cookies and Site Data → Add…",
-    },
-    name: "Firefox",
-  },
-  {
-    instructions: {
-      de: "Einstellungen → Datenschutz und Sicherheit → Cookies und andere website-Daten → Website-Standard verwalten → Hinzufügen",
-      en: "Settings → Privacy and Security → Cookies and other site data → Manage exceptions → Add",
-    },
-    name: "Chrome",
-  },
-  {
-    instructions: {
-      de: "Einstellungen → Cookies und website-Zugriffsrechte → Cookies zulassen → Hinzufügen",
-      en: "Settings → Cookies and site permissions → Allow cookies → Add",
-    },
-    name: "Edge",
-  },
-  {
-    instructions: {
-      de: "Einstellungen → Websites → Cookies → Website auswählen → Immer zulassen",
-      en: "Settings → Websites → Cookies → Select site → Always Allow",
-    },
-    name: "Safari",
-  },
-  {
-    instructions: {
-      de: "Einstellungen → Datenschutz → Cookies → Site-Standard verwalten → Hinzufügen",
-      en: "Settings → Privacy → Cookies → Manage site exceptions → Add",
-    },
-    name: "Brave",
-  },
-  {
-    instructions: {
-      de: "Einstellungen → Datenschutz → Cookies → Site-spezifisch → Hinzufügen",
-      en: "Settings → Privacy → Cookies → Site-specific → Add",
-    },
-    name: "Samsung Internet",
-  },
+  { key: "browser.firefox", name: "Firefox" },
+  { key: "browser.chrome", name: "Chrome" },
+  { key: "browser.edge", name: "Edge" },
+  { key: "browser.safari", name: "Safari" },
+  { key: "browser.brave", name: "Brave" },
+  { key: "browser.samsung", name: "Samsung Internet" },
 ];
 
 /**
@@ -57,14 +25,15 @@ const BROWSERS: ReadonlyArray<{
  * @param locale - The active locale ("de" or "en").
  * @returns The browser instructions element.
  */
-export function BrowserInstructions({ locale }: { locale: "de" | "en" }) {
+export function BrowserInstructions({ locale }: { locale: string }) {
   const [copied, setCopied] = useState(false);
   const origin = typeof window !== "undefined" ? window.location.origin : "—";
+  const t = useTranslation(locale);
 
   return (
     <div className="mt-4 rounded border border-border bg-background p-4 text-sm">
       <h3 className="font-semibold">
-        {locale === "de" ? "Website-Adresse" : "Site address"}
+        {t("browser.siteAddress")}
       </h3>
       <div className="mt-2 flex items-center gap-2">
         <code className="rounded bg-surface px-2 py-1 text-xs">
@@ -80,26 +49,18 @@ export function BrowserInstructions({ locale }: { locale: "de" | "en" }) {
           }}
           type="button"
         >
-          {copied
-            ? locale === "de"
-              ? "Kopiert"
-              : "Copied"
-            : locale === "de"
-              ? "Kopieren"
-              : "Copy"}
+          {t(copied ? "browser.copied" : "browser.copy")}
         </button>
       </div>
 
       <h3 className="mt-4 font-semibold">
-        {locale === "de"
-          ? "Browser-Anleitung (freiwillig)"
-          : "Browser instructions (voluntary)"}
+        {t("browser.instructionsHeading")}
       </h3>
       <ul className="mt-2 space-y-2">
         {BROWSERS.map((browser) => (
           <li key={browser.name}>
             <strong>{browser.name}:</strong>{" "}
-            {browser.instructions[locale]}
+            {t(browser.key)}
           </li>
         ))}
       </ul>

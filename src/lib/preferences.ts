@@ -1,3 +1,4 @@
+import { DEFAULT_LOCALE } from "./catalog-types";
 import {
   clearAllAppCookies,
   COOKIE_NAMES,
@@ -21,8 +22,11 @@ export interface Preferences {
 
 const PREFS_MAX_AGE_DAYS = 365;
 
-function isValidLocale(value: string | null): value is SupportedLocale {
-  return value === "de" || value === "en";
+function isValidLocale(
+  value: string | null,
+  availableLocales: readonly SupportedLocale[],
+): value is SupportedLocale {
+  return value !== null && availableLocales.includes(value);
 }
 
 function isValidTheme(value: string | null): value is Theme {
@@ -34,13 +38,17 @@ function isValidTheme(value: string | null): value is Theme {
  *
  * @returns The resolved preferences.
  */
-export function readPreferences(): Preferences {
+export function readPreferences(
+  availableLocales: readonly SupportedLocale[],
+): Preferences {
   const storedLocale = getCookie(COOKIE_NAMES.locale);
   const storedTheme = getCookie(COOKIE_NAMES.theme);
 
   return {
     consent: getCookie(COOKIE_NAMES.consent) === "granted" ? "granted" : "unset",
-    locale: isValidLocale(storedLocale) ? storedLocale : "en",
+    locale: isValidLocale(storedLocale, availableLocales)
+      ? storedLocale
+      : DEFAULT_LOCALE,
     theme: isValidTheme(storedTheme) ? storedTheme : "system",
   };
 }

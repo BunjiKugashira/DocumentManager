@@ -4,12 +4,15 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { UIProvider } from "@/components/ui-provider";
+import { loadTranslationCatalogs } from "@/lib/translation-catalogs";
 
 /** Metadata for the application. */
 export const metadata: Metadata = {
   description: "AI-assisted document scanning and archive management.",
   title: "AI-Assisted Scanner",
 };
+
+export const dynamic = "force-dynamic";
 
 /**
  * Anti-flash script that resolves the theme before first paint.
@@ -37,12 +40,16 @@ const ANTI_FLASH_SCRIPT = `(function(){
  * @param children - The page content.
  * @returns The HTML document.
  */
-export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
+export default async function RootLayout({
+  children,
+}: Readonly<{ children: ReactNode }>) {
+  const catalogs = await loadTranslationCatalogs();
+
   return (
     <html lang="en">
       <body>
         <script dangerouslySetInnerHTML={{ __html: ANTI_FLASH_SCRIPT }} />
-        <UIProvider>{children}</UIProvider>
+        <UIProvider catalogs={catalogs}>{children}</UIProvider>
       </body>
     </html>
   );

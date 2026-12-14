@@ -10,7 +10,10 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { DEFAULT_LOCALE, type TranslationCatalogs } from "@/lib/catalog-types";
+import { defaultCatalogs } from "@/lib/default-catalogs";
 import type { SupportedLocale } from "@/lib/i18n";
+import { t } from "@/lib/i18n";
 import type { Consent, Theme } from "@/lib/preferences";
 import {
   grantConsent,
@@ -24,8 +27,12 @@ import { resolveTheme } from "@/lib/theme";
 
 /** State managed by the UI provider. */
 interface UIState {
+  /** Locale identifiers available in the loaded catalogs. */
+  availableLocales: readonly SupportedLocale[];
   /** Whether the banner was dismissed this session. */
   bannerDismissed: boolean;
+  /** Translation catalogs loaded from the runtime translations directory. */
+  catalogs: TranslationCatalogs;
   /** Whether the user granted consent. */
   consent: Consent;
   /** Currently selected locale. */
@@ -66,6 +73,23 @@ export function useUI(): UIContextValue {
   return ctx;
 }
 
+/**
+ * Hook to resolve text from the active translation catalog.
+ *
+ * @param localeOverride - Optional locale used for a nested localized view.
+ * @returns A translation function for the current catalog set.
+ */
+export function useTranslation(
+  localeOverride?: SupportedLocale,
+): (key: string) => string {
+  const { catalogs, locale } = useUI();
+  const selectedLocale = localeOverride ?? locale;
+  return useCallback(
+    (key: string) => t(catalogs, selectedLocale, key),
+    [catalogs, selectedLocale],
+  );
+}
+
 // --- System color scheme subscription ---
 
 let cachedMq: MediaQueryList | null = null;
@@ -93,10 +117,23 @@ function getSystemPrefersDark(): boolean {
  * @param children - The components to wrap.
  * @returns The provider with context.
  */
-export function UIProvider({ children }: Readonly<{ children: React.ReactNode }>) {
+export function UIProvider({
+  catalogs = defaultCatalogs,
+  children,
+}: Readonly<{
+  catalogs?: TranslationCatalogs;
+  children: React.ReactNode;
+}>) {
+  const availableLocales = useMemo(
+    () => Object.keys(catalogs).sort(),
+    [catalogs],
+  );
   // Lazy-init state from preferences (no effect needed)
-  const [prefs] = useState(readPreferences);
-  const [locale, setLocaleState] = useState<SupportedLocale>(prefs.locale);
+  const [prefs] = useState(() => readPreferences(availableLocales));
+  const [localePreference, setLocaleState] = useState<SupportedLocale>(prefs.locale);
+  const locale = availableLocales.includes(localePreference)
+    ? localePreference
+    : DEFAULT_LOCALE;
   const [theme, setThemeState] = useState<Theme>(prefs.theme);
   const [consent, setConsent] = useState<Consent>(prefs.consent);
   const [bannerDismissed, setBannerDismissed] = useState(false);
@@ -121,15 +158,18 @@ export function UIProvider({ children }: Readonly<{ children: React.ReactNode }>
 
   // Apply locale to DOM
   useEffect(() => {
-    document.documentElement.setAttribute("lang", locale);
+    document.documentElement.setAttribute("lang", locale.replaceAll("_", "-"));
   }, [locale]);
 
   const handleSetLocale = useCallback(
     (newLocale: SupportedLocale) => {
+      if (!availableLocales.includes(newLocale)) {
+        throw new Error(`Unsupported locale: ${newLocale}`);
+      }
       setLocaleState(newLocale);
       writeLocale(newLocale, consent === "granted");
     },
-    [consent],
+    [availableLocales, consent],
   );
 
   const handleSetTheme = useCallback(
@@ -156,7 +196,9 @@ export function UIProvider({ children }: Readonly<{ children: React.ReactNode }>
 
   const value = useMemo<UIContextValue>(
     () => ({
+      availableLocales,
       bannerDismissed,
+      catalogs,
       consent,
       locale,
       resolvedTheme,
@@ -168,7 +210,9 @@ export function UIProvider({ children }: Readonly<{ children: React.ReactNode }>
       setTheme: handleSetTheme,
     }),
     [
+      availableLocales,
       bannerDismissed,
+      catalogs,
       consent,
       locale,
       resolvedTheme,

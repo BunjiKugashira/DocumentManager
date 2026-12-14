@@ -3,16 +3,9 @@
 import { BrowserInstructions } from "@/components/browser-instructions";
 import { CookieBanner } from "@/components/cookie-banner";
 import { Nav } from "@/components/nav";
-import { useUI } from "@/components/ui-provider";
-import type { SupportedLocale, TranslationKey } from "@/lib/i18n";
-import { t } from "@/lib/i18n";
+import { useTranslation, useUI } from "@/components/ui-provider";
+import type { TranslationKey } from "@/lib/i18n";
 import type { Theme } from "@/lib/preferences";
-
-/** The selectable locales shown on the settings page. */
-const LOCALES: ReadonlyArray<{ label: string; value: SupportedLocale }> = [
-  { label: "Deutsch", value: "de" },
-  { label: "English", value: "en" },
-];
 
 /** The selectable theme preferences shown on the settings page. */
 const THEME_OPTIONS: ReadonlyArray<{ key: TranslationKey; value: Theme }> = [
@@ -21,41 +14,70 @@ const THEME_OPTIONS: ReadonlyArray<{ key: TranslationKey; value: Theme }> = [
   { key: "settings.theme.dark", value: "dark" },
 ];
 
+const LOCALE_LABELS: Readonly<Record<string, string>> = {
+  de_DE: "Deutsch",
+  en_GB: "English",
+};
+
+function getLocaleLabel(locale: string): string {
+  const knownLabel = LOCALE_LABELS[locale];
+  if (knownLabel) {
+    return knownLabel;
+  }
+
+  const languageTag = locale.replaceAll("_", "-");
+  return (
+    new Intl.DisplayNames([languageTag], { type: "language" }).of(
+      languageTag.split("-")[0],
+    ) ?? locale
+  );
+}
+
 /**
  * Renders the settings area for language, theme, and cookie consent.
  *
  * @returns The settings page.
  */
 export default function SettingsPage() {
-  const { locale, theme, consent, setLocale, setTheme, grant, revoke } = useUI();
+  const {
+    locale,
+    availableLocales,
+    theme,
+    consent,
+    setLocale,
+    setTheme,
+    grant,
+    revoke,
+  } = useUI();
+  const t = useTranslation();
 
   return (
     <div className="flex min-h-screen flex-col">
       <Nav />
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
         <h1 className="text-2xl font-bold sm:text-3xl">
-          {t(locale, "settings.title")}
+          {t("settings.title")}
         </h1>
 
         {/* Language */}
         <section className="mt-8">
-          <h2 className="text-lg font-semibold">{t(locale, "settings.language")}</h2>
-          <p className="mt-1 text-sm text-muted">{t(locale, "settings.language.lead")}</p>
-          <div className="mt-3 flex flex-wrap gap-3" role="radiogroup" aria-label={t(locale, "settings.language")}>
-            {LOCALES.map((l) => (
+          <h2 className="text-lg font-semibold">{t("settings.language")}</h2>
+          <p className="mt-1 text-sm text-muted">{t("settings.language.lead")}</p>
+          <div className="mt-3 flex flex-wrap gap-3" role="radiogroup" aria-label={t("settings.language")}>
+            {availableLocales.map((value) => (
               <button
-                key={l.value}
-                aria-checked={locale === l.value}
+                key={value}
+                aria-checked={locale === value}
                 role="radio"
                 className={`rounded border px-4 py-2 text-sm font-medium ${
-                  locale === l.value
+                  locale === value
                     ? "border-accent bg-accent text-white"
                     : "border-border hover:bg-border"
                 }`}
-                onClick={() => setLocale(l.value)}
+                onClick={() => setLocale(value)}
                 type="button"
               >
-                {l.label}
+                {getLocaleLabel(value)}
               </button>
             ))}
           </div>
@@ -63,9 +85,9 @@ export default function SettingsPage() {
 
         {/* Theme */}
         <section className="mt-8">
-          <h2 className="text-lg font-semibold">{t(locale, "settings.theme")}</h2>
-          <p className="mt-1 text-sm text-muted">{t(locale, "settings.theme.lead")}</p>
-          <div className="mt-3 flex flex-wrap gap-3" role="radiogroup" aria-label={t(locale, "settings.theme")}>
+          <h2 className="text-lg font-semibold">{t("settings.theme")}</h2>
+          <p className="mt-1 text-sm text-muted">{t("settings.theme.lead")}</p>
+          <div className="mt-3 flex flex-wrap gap-3" role="radiogroup" aria-label={t("settings.theme")}>
             {THEME_OPTIONS.map((opt) => (
               <button
                 key={opt.value}
@@ -79,7 +101,7 @@ export default function SettingsPage() {
                 onClick={() => setTheme(opt.value)}
                 type="button"
               >
-                {t(locale, opt.key)}
+                {t(opt.key)}
               </button>
             ))}
           </div>
@@ -87,8 +109,8 @@ export default function SettingsPage() {
 
         {/* Consent */}
         <section className="mt-8">
-          <h2 className="text-lg font-semibold">{t(locale, "settings.cookies")}</h2>
-          <p className="mt-1 text-sm text-muted">{t(locale, "settings.cookies.lead")}</p>
+          <h2 className="text-lg font-semibold">{t("settings.cookies")}</h2>
+          <p className="mt-1 text-sm text-muted">{t("settings.cookies.lead")}</p>
           <div className="mt-3 flex items-center gap-3">
             <span
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ${
@@ -98,7 +120,7 @@ export default function SettingsPage() {
               }`}
             >
               <span aria-hidden="true" className="size-2 rounded-full bg-current" />
-              {t(locale, "settings.cookies.status")}: {consent === "granted" ? t(locale, "settings.cookies.granted") : t(locale, "settings.cookies.unset")}
+              {t("settings.cookies.status")}: {consent === "granted" ? t("settings.cookies.granted") : t("settings.cookies.unset")}
             </span>
             {consent === "granted" ? (
               <button
@@ -106,7 +128,7 @@ export default function SettingsPage() {
                 onClick={revoke}
                 type="button"
               >
-                {t(locale, "settings.cookies.revoke")}
+                {t("settings.cookies.revoke")}
               </button>
             ) : (
               <button
@@ -114,7 +136,7 @@ export default function SettingsPage() {
                 onClick={grant}
                 type="button"
               >
-                {t(locale, "settings.cookies.grant")}
+                {t("settings.cookies.grant")}
               </button>
             )}
           </div>
@@ -122,8 +144,8 @@ export default function SettingsPage() {
 
         {/* Browser instructions */}
         <section className="mt-8">
-          <h2 className="text-lg font-semibold">{t(locale, "settings.cookies.help")}</h2>
-          <p className="mt-1 text-sm text-muted">{t(locale, "settings.cookies.help.lead")}</p>
+          <h2 className="text-lg font-semibold">{t("settings.cookies.help")}</h2>
+          <p className="mt-1 text-sm text-muted">{t("settings.cookies.help.lead")}</p>
           <BrowserInstructions locale={locale} />
         </section>
       </main>

@@ -1,5 +1,6 @@
-import type { SupportedLocale, TranslationKey } from "@/lib/i18n";
-import { t } from "@/lib/i18n";
+import type { TranslationKey } from "@/lib/i18n";
+
+import { useTranslation } from "./ui-provider";
 
 /** A status card's display configuration. */
 interface StatusCardProps {
@@ -7,8 +8,6 @@ interface StatusCardProps {
   detailKey: TranslationKey;
   /** The label translation key. */
   labelKey: TranslationKey;
-  /** The active locale. */
-  locale: SupportedLocale;
 }
 
 /**
@@ -19,10 +18,11 @@ interface StatusCardProps {
  * @param props - The card configuration.
  * @returns The status card element.
  */
-export function StatusCard({ labelKey, detailKey, locale }: StatusCardProps) {
-  const label = t(locale, labelKey);
-  const status = t(locale, "status.notConfigured");
-  const detail = t(locale, detailKey);
+export function StatusCard({ labelKey, detailKey }: StatusCardProps) {
+  const t = useTranslation();
+  const label = t(labelKey);
+  const status = t("status.notConfigured");
+  const detail = t(detailKey);
 
   return (
     <div className="rounded border border-warn-border bg-warn-bg p-4">
