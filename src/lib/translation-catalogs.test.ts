@@ -26,6 +26,10 @@ describe("translation catalogs", () => {
       path.join(directory, "de_DE.json"),
       JSON.stringify({ greeting: "Hallo" }),
     );
+    await writeFile(
+      path.join(directory, "es_ES.json"),
+      JSON.stringify({ greeting: "Hola" }),
+    );
     await writeFile(path.join(directory, "notes.txt"), "not a catalog");
     await writeFile(
       path.join(directory, "nested", "fr_FR.json"),
@@ -35,6 +39,7 @@ describe("translation catalogs", () => {
     await expect(loadTranslationCatalogs(directory)).resolves.toEqual({
       de_DE: { greeting: "Hallo" },
       en_GB: { greeting: "Hello" },
+      es_ES: { greeting: "Hola" },
     });
   });
 
