@@ -6,7 +6,13 @@ import tseslint from "typescript-eslint";
 
 const config = [
   {
-    ignores: [".next/**", "next-env.d.ts", "src/generated/**"],
+    ignores: [
+      ".next/**",
+      ".github/**/*.cjs",
+      "commitlint.config.cjs",
+      "next-env.d.ts",
+      "src/generated/**",
+    ],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

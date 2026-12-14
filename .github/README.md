@@ -1,10 +1,14 @@
-# Repository Template for Collaboration with AI Agents
+# AI-Assisted Scanner
 
-This repository is a reusable starting point for creating GitHub projects
-where developers and AI agents work together under the same expectations.
-It brings contribution rules, repository automation, and optional application
-starters together so a new project can begin with clear boundaries and a
-consistent development workflow.
+This repository contains the development of a local document management
+application focused on scanner-driven workflows. It turns captured pages into
+ordered, understood and correctly archived documents while remaining usable
+without an open browser.
+
+The primary target is a permanently running Mini-PC with a Canon MAXIFY MB5150,
+PostgreSQL and an optional Ollama AI host on a separately powered gaming PC.
+The implementation also provides import, camera and browser export paths through
+the same processing pipeline.
 
 ## Collaboration and code quality
 
@@ -35,22 +39,23 @@ their own application tests and adapt their checks as they grow. Automation
 supports the guidelines but does not replace human review or project-specific
 security decisions.
 
-## Optional starting points
+## Product documentation
 
-The [optional templates](../templates/README.md) provide Docker integration,
-a React and Next.js application with PostgreSQL, and a .NET database API.
-They are starting points rather than mandatory components. Teams can choose
-the pieces they need, merge overlapping configuration, and adapt them to the
-project's architecture, languages, and deployment requirements.
+- [Project documentation](../project-documentation/README.md)
+- [Implementation roadmap](../project-documentation/ROADMAP.md)
+- [Architecture](../project-documentation/architecture.md)
+- [Scanner workflow](../project-documentation/document-scan.md)
+- [AI evaluation](../project-documentation/ai-evaluation.md)
+- [Document storage](../project-documentation/document-storage.md)
+- [Web UI](../project-documentation/ui.md)
+- [Open decisions](../project-documentation/open-decisions.md)
 
-## Creating a project
+## Repository setup
 
-Create a repository from this template, then follow the
-[repository setup guide](../repository-setup.md) and
-[project setup roadmap](../project-setup-roadmap.md). Adapt this project
-description, directory boundaries, protections, and optional templates to the
-new project. The setup guide explains the prerequisites and administrator
-configuration needed for local checks, pull requests, and releases.
+Follow the [repository setup guide](../repository-setup.md) and
+[project setup roadmap](../project-setup-roadmap.md). The mandatory
+[contribution guidelines](../contribution-guidelines/README.md) apply to all
+implementation and documentation work.
 
 ## About this directory
 

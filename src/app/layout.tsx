@@ -3,10 +3,10 @@ import "./globals.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
-/** Metadata for the starter application. */
+/** Metadata for the application. */
 export const metadata: Metadata = {
-  description: "A starting point for a Next.js project.",
-  title: "Project starter",
+  description: "AI-assisted document scanning and archive management.",
+  title: "AI-Assisted Scanner",
 };
 
 /**

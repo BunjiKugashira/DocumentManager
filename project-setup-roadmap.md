@@ -12,11 +12,8 @@ Return to the [project overview](.github/README.md).
       [setup guide](repository-setup.md#pull-request-changelogs).
 - [ ] For a public repository, configure the narrowly scoped Actions event
       policy required by the pull request changelog workflow.
-- [ ] If the project uses .NET, consider the
-      [.NET template](templates/dotnet-setup.md) for its API and test setup.
-- [ ] If the project uses React, consider the
-      [React template](templates/react-setup.md) for its application and test
-      setup.
+- [x] React/Node.js/TypeScript foundation is established from the React
+      application template.
 - [ ] Choose and configure a test framework for the project's language.
 - [ ] Add unit and integration tests following the
       [test-driven development guideline](contribution-guidelines/test-driven-development.md)

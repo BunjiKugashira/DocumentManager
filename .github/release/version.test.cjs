@@ -19,6 +19,12 @@ test("recognizes breaking headers and footers and gives major changes precedence
   assert.equal(await nextVersion("1.2.3", ["fix: change behavior\n\nBREAKING CHANGE: incompatible"]), "2.0.0");
 });
 
+test("calculates the first project version from 0.0.1", async () => {
+  const base = { name: "repository-template-for-ai-agent-cooperation", version: "0.2.1" };
+  assert.equal(await nextVersion(base, ["chore: configure repository"]), "0.0.2");
+  assert.equal(await nextVersion(base, ["feat: add scanner"]), "0.1.0");
+});
+
 test("rejects invalid base versions instead of guessing", async () => {
   await assert.rejects(nextVersion("invalid", ["fix: repair"]), /version/i);
 });
