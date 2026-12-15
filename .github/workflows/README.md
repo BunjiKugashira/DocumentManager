@@ -2,6 +2,9 @@
 
 This area defines automated repository workflows on GitHub.
 
+The Docker workflows build both runnable Docker targets for pull requests and
+publish production images to GitHub Container Registry for published releases.
+
 ## What belongs here?
 
 Automation that checks or supports contributions and repository maintenance

@@ -44,7 +44,8 @@ Zähler für wartende Dokumente, aktive Verarbeitung separat; vor Dokumentgruppi
 
 ## Internationalisierung
 
-- UI auf Deutsch (de) und Englisch (en).
+- UI-Kataloge liegen als `translations/<locale>.json`; die verfügbaren Locale-IDs werden aus den JSON-Dateinamen erkannt.
+- UI auf Deutsch (`de_DE`) und Englisch (`en_GB`).
 - Zentral verwaltete Übersetzungen für sämtliche sichtbaren Texte, Tooltips, Status, Fehler, Zod-/Validierungsmeldungen und Dialoge.
 - Sprache jederzeit in UI umschaltbar. Default aus Browsersprache; Englisch als Fallback, falls weder Deutsch noch Englisch erkannt wird.
 - Datum/Zeit/Zahlen lokalisiert anzeigen; interne Datenformate unabhängig davon.
