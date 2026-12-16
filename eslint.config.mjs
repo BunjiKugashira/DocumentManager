@@ -11,6 +11,7 @@ const config = [
       ".github/**/*.cjs",
       "commitlint.config.cjs",
       "next-env.d.ts",
+      "prisma/apply-migration.mjs",
       "src/generated/**",
     ],
   },
