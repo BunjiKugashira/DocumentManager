@@ -6,3 +6,144 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum IngestionSource {
+  SCAN
+  UPLOAD
+  CAMERA
+}
+
+enum IngestionMode {
+  INTERACTIVE
+  HEADLESS
+  BROWSER
+  BATCH
+}
+
+enum JobStage {
+  PREPROCESSING
+  READING
+  CLASSIFICATION
+  STORING
+}
+
+enum JobStatus {
+  RECEIVED
+  PREPROCESSING
+  WAITING_FOR_READING
+  READING
+  WAITING_FOR_CLASSIFICATION
+  CLASSIFYING
+  READY_FOR_STORAGE
+  NEEDS_REVIEW
+  STORING
+  COMPLETED
+  READY_FOR_DOWNLOAD
+  FAILED
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  NEEDS_REVIEW
+}
+
+// ---------------------------------------------------------------------------
+// Models
+// ---------------------------------------------------------------------------
+
+model Session {
+  id            String          @id @default(uuid())
+  source        IngestionSource
+  mode          IngestionMode
+  storageTarget String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  pages     Page[]
+  documents Document[]
+  jobs      Job[]
+
+  @@map("sessions")
+}
+
+model Page {
+  id              String   @id @default(uuid())
+  sessionId       String
+  originalRef     String
+  processedRef    String?
+  sourcePdf       String?
+  pageNumber      Int?
+  rotation        Int      @default(0)
+  isBlank         Boolean  @default(false)
+  qualityFindings Json?
+  transcript      String?
+  documentId      String?
+  documentOrder   Int?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  session  Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  document Document? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+
+  @@index([sessionId])
+  @@index([documentId])
+  @@map("pages")
+}
+
+model Document {
+  id             String         @id @default(uuid())
+  sessionId      String
+  title          String?
+  sender         String?
+  recipient      String?
+  date           DateTime?
+  type           String?
+  tags           Json?
+  summary        String?
+  analysis       Json?
+  warnings       Json?
+  approvalStatus ApprovalStatus @default(PENDING)
+  storagePlan    Json?
+  storageResult  Json?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  session Session @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  pages   Page[]
+  jobs    Job[]
+
+  @@index([sessionId])
+  @@map("documents")
+}
+
+model Job {
+  id           String    @id @default(uuid())
+  sessionId    String
+  documentId   String?
+  stage        JobStage
+  status       JobStatus @default(RECEIVED)
+  attempts     Int       @default(0)
+  errorReason  String?
+  dependencyId String?
+  resumeInfo   Json?
+  startedAt    DateTime?
+  completedAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  session    Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  document   Document? @relation(fields: [documentId], references: [id], onDelete: SetNull)
+  dependency Job?      @relation("JobDependency", fields: [dependencyId], references: [id], onDelete: SetNull)
+  dependents Job[]     @relation("JobDependency")
+
+  @@index([sessionId])
+  @@index([documentId])
+  @@index([status])
+  @@map("jobs")
+}

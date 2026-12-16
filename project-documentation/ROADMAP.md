@@ -18,9 +18,9 @@ Bei jedem Meilenstein: die zugehörigen fachlichen Spezifikationen lesen, offene
 - Spezifikation: [Architektur](docs/architecture.md), [UI](docs/ui.md).
 
 ### 2. Persistenter Erfassungs- und Jobkern
-- [ ] Gemeinsame Schnittstellen für DocumentScan, AIEvaluation und DocumentStorage; Sitzungen, Seiten, Jobs und persistenter Arbeitsbereich.
-- [ ] Queue-Übersicht, Jobdetails, Fehler/Retry, wiederaufnehmbare Stufen. Geeigneter kleiner Upload-/Testpfad zum praktischen Prüfen.
-- [ ] Übernahme von Rohdaten und Status erst nach sicherer Persistenz.
+- [x] Gemeinsame Schnittstellen für DocumentScan, AIEvaluation und DocumentStorage; Sitzungen, Seiten, Jobs und persistenter Arbeitsbereich.
+- [x] Queue-Übersicht, Jobdetails, Fehler/Retry, wiederaufnehmbare Stufen. Geeigneter kleiner Upload-/Testpfad zum praktischen Prüfen.
+- [x] Übernahme von Rohdaten und Status erst nach sicherer Persistenz.
 - **Abnahme:** Testdokument erscheint in UI-Queue und bleibt samt Eingabe nach Container-Neustart vorhanden; Fehler sichtbar.
 - Spezifikation: [Architektur](docs/architecture.md).
 
