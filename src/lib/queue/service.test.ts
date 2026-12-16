@@ -6,6 +6,7 @@ import * as service from "./service";
 vi.mock("./repository", () => ({
     createJob: vi.fn(),
     listJobs: vi.fn(),
+    listAllJobs: vi.fn(),
     getJob: vi.fn(),
     resetForRetry: vi.fn(),
     updateJobStatus: vi.fn(),
@@ -78,6 +79,27 @@ describe("service.getQueueSnapshot", () => {
         expect(snapshot.failedCount).toBe(1);
         // Terminal jobs are listed but in none of the three counters.
         expect(snapshot.jobs).toHaveLength(11);
+    });
+});
+
+describe("service.getGlobalSnapshot", () => {
+    it("lists every job across sessions with combined counts", async () => {
+        const jobs: repository.JobRecord[] = [
+            job({ id: "a", status: "RECEIVED" }),
+            job({ id: "b", status: "READING" }),
+            job({ id: "c", status: "NEEDS_REVIEW" }),
+            job({ id: "d", status: "FAILED" }),
+            job({ id: "e", status: "COMPLETED" }),
+        ];
+        vi.mocked(repository.listAllJobs).mockResolvedValue(jobs);
+
+        const snapshot = await service.getGlobalSnapshot();
+
+        expect(repository.listAllJobs).toHaveBeenCalledOnce();
+        expect(snapshot.jobs).toHaveLength(5);
+        expect(snapshot.activeCount).toBe(1);
+        expect(snapshot.waitingCount).toBe(2);
+        expect(snapshot.failedCount).toBe(1);
     });
 });
 

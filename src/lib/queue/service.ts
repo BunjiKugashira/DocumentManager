@@ -55,18 +55,12 @@ export async function createJob(
     return repository.createJob(sessionId, stage, documentId);
 }
 
-/**
- * Returns all jobs for a session plus waiting/active/failed counts.
- *
- * @param sessionId - The session to snapshot.
- * @returns The queue snapshot.
- * @throws If the session does not exist.
- */
-export async function getQueueSnapshot(
-    sessionId: string,
-): Promise<QueueSnapshot> {
-    const jobs = await repository.listJobs(sessionId);
-
+/** Counts jobs into active, waiting and failed buckets. */
+function countJobs(jobs: readonly QueueJob[]): {
+    activeCount: number;
+    failedCount: number;
+    waitingCount: number;
+} {
     let activeCount = 0;
     let waitingCount = 0;
     let failedCount = 0;
@@ -79,8 +73,32 @@ export async function getQueueSnapshot(
             failedCount += 1;
         }
     }
+    return { activeCount, failedCount, waitingCount };
+}
 
-    return { jobs, activeCount, waitingCount, failedCount };
+/**
+ * Returns all jobs for a session plus waiting/active/failed counts.
+ *
+ * @param sessionId - The session to snapshot.
+ * @returns The queue snapshot.
+ * @throws If the session does not exist.
+ */
+export async function getQueueSnapshot(
+    sessionId: string,
+): Promise<QueueSnapshot> {
+    const jobs = await repository.listJobs(sessionId);
+    return { jobs, ...countJobs(jobs) };
+}
+
+/**
+ * Returns every job across all sessions plus combined counts.
+ *
+ * @returns The global queue snapshot.
+ * @throws If the queue cannot be read.
+ */
+export async function getGlobalSnapshot(): Promise<QueueSnapshot> {
+    const jobs = await repository.listAllJobs();
+    return { jobs, ...countJobs(jobs) };
 }
 
 /**

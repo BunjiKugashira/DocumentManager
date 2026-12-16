@@ -90,6 +90,19 @@ export async function listJobs(sessionId: string): Promise<JobRecord[]> {
 }
 
 /**
+ * Lists every job across all sessions, newest first.
+ *
+ * @returns All job records in the queue.
+ */
+export async function listAllJobs(): Promise<JobRecord[]> {
+    return withClient(async (prisma) => {
+        return prisma.job.findMany({
+            orderBy: { createdAt: "desc" },
+        });
+    });
+}
+
+/**
  * Reads a single job by ID.
  *
  * @param jobId - The job to fetch.
