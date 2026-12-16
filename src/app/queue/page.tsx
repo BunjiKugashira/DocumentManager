@@ -1,25 +1,14 @@
-"use client";
-
-import { Nav } from "@/components/nav";
-import { useTranslation } from "@/components/ui-provider";
+import { Queue } from "./queue";
+import { getQueueData } from "./queue-action";
 
 /**
- * Renders the queue placeholder page.
+ * Renders the queue page: a global overview of all jobs with separate
+ * waiting/active/failed counts, job details (stage, status, attempts) and a
+ * retry control for failed jobs.
  *
  * @returns The queue page.
  */
-export default function QueuePage() {
-  const t = useTranslation();
-
-  return (
-    <div className="flex min-h-screen flex-col">
-      <Nav />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
-        <h1 className="text-2xl font-bold sm:text-3xl">{t("nav.queue")}</h1>
-        <p className="mt-2 text-sm text-muted">
-          {t("dashboard.milestone")}
-        </p>
-      </main>
-    </div>
-  );
+export default async function QueuePage() {
+    const data = await getQueueData();
+    return <Queue data={data} />;
 }
