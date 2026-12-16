@@ -10,8 +10,10 @@ services:
     environment:
       DATABASE_URL: postgresql://documentmanager:documentmanager_dev@database:5432/documentmanager
       HOSTNAME: 0.0.0.0
+      WORKSPACE_DIR: /data
     volumes:
       - ./translations:/app/translations:ro
+      - workspace-data:/data
     networks:
       - documentmanager-network
     restart: unless-stopped
@@ -36,6 +38,7 @@ services:
 
 volumes:
   database-data:
+  workspace-data:
 
 networks:
   documentmanager-network:
