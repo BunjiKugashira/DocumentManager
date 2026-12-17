@@ -2,18 +2,20 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import * as intake from "./intake";
 
+const copyFile = vi.fn();
 const mkdir = vi.fn();
 const readdir = vi.fn();
-const rename = vi.fn();
 const stat = vi.fn();
+const unlink = vi.fn();
 
 vi.mock("server-only", () => ({}));
 
 vi.mock("node:fs/promises", () => ({
+    copyFile: (...args: unknown[]) => copyFile(...args),
     mkdir: (...args: unknown[]) => mkdir(...args),
     readdir: (...args: unknown[]) => readdir(...args),
-    rename: (...args: unknown[]) => rename(...args),
     stat: (...args: unknown[]) => stat(...args),
+    unlink: (...args: unknown[]) => unlink(...args),
 }));
 
 vi.mock("node:crypto", () => ({
@@ -24,19 +26,30 @@ vi.mock("../queue/ingestion", () => ({
     createIngestion: vi.fn(),
 }));
 
+vi.mock("../queue/pipeline", () => ({
+    runPipeline: vi.fn(),
+}));
+
 import { createIngestion } from "../queue/ingestion";
+import { runPipeline } from "../queue/pipeline";
 
 beforeEach(() => {
     vi.clearAllMocks();
     delete process.env.SCAN_INPUT_DIR;
     delete process.env.WORKSPACE_DIR;
+    copyFile.mockResolvedValue(undefined);
     mkdir.mockResolvedValue(undefined);
-    rename.mockResolvedValue(undefined);
+    unlink.mockResolvedValue(undefined);
     (createIngestion as ReturnType<typeof vi.fn>).mockResolvedValue({
         documentId: "doc-1",
         jobId: "job-1",
         pageId: "page-1",
         sessionId: "session-1",
+    });
+    (runPipeline as ReturnType<typeof vi.fn>).mockResolvedValue({
+        destination: "nas/session-1/doc-1/page-001.pdf",
+        jobId: "job-1",
+        ok: true,
     });
 });
 
@@ -75,15 +88,15 @@ describe("intake.listPendingFiles", () => {
     });
 });
 
-describe("intake.claimFile", () => {
-    it("moves the file from scan folder to workspace session dir", async () => {
-        const originalRef = await intake.claimFile("doc.pdf");
+describe("intake.copyToWorkspace", () => {
+    it("copies the file from scan folder to workspace session dir", async () => {
+        const originalRef = await intake.copyToWorkspace("doc.pdf");
 
         expect(mkdir).toHaveBeenCalledWith(
             "/data/uuid-1",
             expect.objectContaining({ recursive: true }),
         );
-        expect(rename).toHaveBeenCalledWith(
+        expect(copyFile).toHaveBeenCalledWith(
             "/scan-inbox/doc.pdf",
             "/data/uuid-1/page-001.raw",
         );
@@ -94,36 +107,41 @@ describe("intake.claimFile", () => {
         process.env.SCAN_INPUT_DIR = "/mnt/scan";
         process.env.WORKSPACE_DIR = "/mnt/workspace";
 
-        await intake.claimFile("doc.pdf");
+        await intake.copyToWorkspace("doc.pdf");
 
-        expect(rename).toHaveBeenCalledWith(
+        expect(copyFile).toHaveBeenCalledWith(
             "/mnt/scan/doc.pdf",
             "/mnt/workspace/uuid-1/page-001.raw",
         );
     });
 
-    it("propagates a rename failure", async () => {
-        rename.mockRejectedValue(new Error("permission denied"));
+    it("propagates a copy failure", async () => {
+        copyFile.mockRejectedValue(new Error("permission denied"));
 
-        await expect(intake.claimFile("doc.pdf")).rejects.toThrow(
+        await expect(intake.copyToWorkspace("doc.pdf")).rejects.toThrow(
             "permission denied",
         );
     });
 });
 
-describe("intake.releaseFile", () => {
-    it("moves the file back from workspace to scan folder", async () => {
-        await intake.releaseFile("uuid-1/page-001.raw", "doc.pdf");
+describe("intake.discardWorkspaceCopy", () => {
+    it("removes the workspace copy without touching the scan folder", async () => {
+        await intake.discardWorkspaceCopy("uuid-1/page-001.raw");
 
-        expect(rename).toHaveBeenCalledWith(
-            "/data/uuid-1/page-001.raw",
-            "/scan-inbox/doc.pdf",
-        );
+        expect(unlink).toHaveBeenCalledWith("/data/uuid-1/page-001.raw");
+    });
+});
+
+describe("intake.deleteScanSource", () => {
+    it("removes the source file from the scan folder", async () => {
+        await intake.deleteScanSource("doc.pdf");
+
+        expect(unlink).toHaveBeenCalledWith("/scan-inbox/doc.pdf");
     });
 });
 
 describe("intake.ingestFile", () => {
-    it("claims the file and persists the ingestion with SCAN/HEADLESS", async () => {
+    it("copies, ingests, drives the pipeline, then removes both copies", async () => {
         const result = await intake.ingestFile("doc.pdf");
 
         expect(result.ok).toBe(true);
@@ -140,9 +158,18 @@ describe("intake.ingestFile", () => {
             },
             "PREPROCESSING",
         );
+
+        // The pipeline drives the job to the NAS.
+        expect(runPipeline).toHaveBeenCalledWith("job-1");
+
+        // Only after successful persistence are BOTH copies removed:
+        // the workspace copy and the scan source file.
+        expect(unlink).toHaveBeenCalledTimes(2);
+        expect(unlink).toHaveBeenCalledWith("/data/uuid-1/page-001.raw");
+        expect(unlink).toHaveBeenCalledWith("/scan-inbox/doc.pdf");
     });
 
-    it("releases the file back when the database write fails", async () => {
+    it("keeps the scan source when the database write fails", async () => {
         (createIngestion as ReturnType<typeof vi.fn>).mockRejectedValue(
             new Error("db down"),
         );
@@ -151,23 +178,42 @@ describe("intake.ingestFile", () => {
 
         expect(result.ok).toBe(false);
         expect(result.reason).toBe("db down");
+        expect(runPipeline).not.toHaveBeenCalled();
 
-        // The file must have been moved back (Grundregel).
-        expect(rename).toHaveBeenCalledTimes(2);
-        expect(rename).toHaveBeenLastCalledWith(
-            "/data/uuid-1/page-001.raw",
-            "/scan-inbox/doc.pdf",
-        );
+        // The workspace copy is discarded, but the scan source must remain
+        // untouched in the scan folder (Grundregel).
+        expect(unlink).toHaveBeenCalledTimes(1);
+        expect(unlink).toHaveBeenCalledWith("/data/uuid-1/page-001.raw");
     });
 
-    it("reports a claim failure without attempting ingestion", async () => {
-        rename.mockRejectedValue(new Error("scan folder gone"));
+    it("keeps the scan source when the pipeline fails", async () => {
+        (runPipeline as ReturnType<typeof vi.fn>).mockResolvedValue({
+            jobId: "job-1",
+            ok: false,
+            reason: "NAS unreachable",
+        });
+
+        const result = await intake.ingestFile("doc.pdf");
+
+        expect(result.ok).toBe(false);
+        expect(result.reason).toBe("NAS unreachable");
+
+        // The document was NOT persisted to the NAS, so the scan source
+        // must remain in the scan folder; only the workspace copy is removed.
+        expect(createIngestion).toHaveBeenCalledTimes(1);
+        expect(unlink).toHaveBeenCalledTimes(1);
+        expect(unlink).toHaveBeenCalledWith("/data/uuid-1/page-001.raw");
+    });
+
+    it("reports a copy failure without attempting ingestion", async () => {
+        copyFile.mockRejectedValue(new Error("scan folder gone"));
 
         const result = await intake.ingestFile("doc.pdf");
 
         expect(result.ok).toBe(false);
         expect(result.reason).toBe("scan folder gone");
         expect(createIngestion).not.toHaveBeenCalled();
+        expect(unlink).not.toHaveBeenCalled();
     });
 });
 

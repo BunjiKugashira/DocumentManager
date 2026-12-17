@@ -1,11 +1,12 @@
 import "server-only";
 
 import { randomUUID } from "node:crypto";
-import { mkdir, readdir, rename, stat } from "node:fs/promises";
+import { copyFile, mkdir, readdir, stat, unlink } from "node:fs/promises";
 import path from "node:path";
 
 import type { IngestionResult } from "../queue/ingestion";
 import { createIngestion } from "../queue/ingestion";
+import { runPipeline } from "../queue/pipeline";
 
 /** Default scan input directory inside the app container. */
 const DEFAULT_SCAN_INPUT_DIR = "/scan-inbox";
@@ -76,15 +77,19 @@ export async function listPendingFiles(): Promise<string[]> {
 }
 
 /**
- * Claims a file by atomically moving it out of the scan folder into the
- * persistent workspace. This move is the deduplication and exactly-once
- * mechanism: if the move fails, the file remains in the scan folder.
+ * Copies a scan folder file into the persistent workspace.
+ *
+ * The original scan file is deliberately left in place: it is the source of
+ * truth and may only be removed once the document has been persisted to the
+ * NAS (Grundregel). A copy is used instead of a move because the scan folder
+ * and the workspace can live on different filesystems, where `rename` would
+ * fail with EXDEV.
  *
  * @param fileName - The file name in the scan input directory.
- * @returns The workspace-relative originalRef of the claimed file.
- * @throws If the file cannot be claimed (missing, permission error, etc.).
+ * @returns The workspace-relative originalRef of the copied file.
+ * @throws If the file cannot be copied (missing, permission error, etc.).
  */
-export async function claimFile(fileName: string): Promise<string> {
+export async function copyToWorkspace(fileName: string): Promise<string> {
     const scanDir = resolveScanInputDir();
     const workspaceDir = resolveWorkspaceDir();
     const sessionId = randomUUID();
@@ -96,39 +101,52 @@ export async function claimFile(fileName: string): Promise<string> {
     const sourcePath = path.join(scanDir, fileName);
     const targetPath = path.join(sessionDir, fileNameTarget);
 
-    await rename(sourcePath, targetPath);
+    await copyFile(sourcePath, targetPath);
 
     return path.posix.join(sessionId, fileNameTarget);
 }
 
 /**
- * Releases a previously claimed file back into the scan folder, undoing the
- * claim. This implements the Grundregel: if the document could not be
- * persisted, the source folder must be restored.
+ * Removes a workspace copy, leaving the scan folder untouched.
  *
- * @param originalRef - The workspace-relative path of the claimed file.
- * @param fileName - The original file name to restore.
- * @throws If the file cannot be moved back.
+ * Used to clean up the temporary workspace copy after the document has been
+ * persisted (or when a failure leaves it behind). The scan source file is
+ * managed separately and is only removed on successful persistence.
+ *
+ * @param originalRef - The workspace-relative path of the copy to remove.
+ * @throws If the file cannot be removed.
  */
-export async function releaseFile(
-    originalRef: string,
-    fileName: string,
-): Promise<void> {
+export async function discardWorkspaceCopy(originalRef: string): Promise<void> {
     const workspaceDir = resolveWorkspaceDir();
-    const scanDir = resolveScanInputDir();
 
-    const sourcePath = path.join(workspaceDir, ...originalRef.split("/"));
-    const targetPath = path.join(scanDir, fileName);
-
-    await rename(sourcePath, targetPath);
+    const targetPath = path.join(workspaceDir, ...originalRef.split("/"));
+    await unlink(targetPath);
 }
 
 /**
- * Ingests a single file from the scan folder into the database.
+ * Removes the source file from the scan folder.
  *
- * The file is atomically claimed (moved to the workspace), then the
- * ingestion is persisted. If the database write fails, the file is moved
- * back to the scan folder (Grundregel).
+ * Must only be called once the document has been successfully persisted to
+ * the NAS, in accordance with the Grundregel.
+ *
+ * @param fileName - The file name in the scan input directory.
+ * @throws If the file cannot be removed.
+ */
+export async function deleteScanSource(fileName: string): Promise<void> {
+    const scanDir = resolveScanInputDir();
+
+    await unlink(path.join(scanDir, fileName));
+}
+
+/**
+ * Ingests a single file from the scan folder, drives it to the NAS and
+ * then clears the source.
+ *
+ * The file is copied into the workspace, persisted to the database and
+ * driven through the pipeline. The scan source file is removed ONLY once the
+ * pipeline reports the document was persisted to the NAS. On any failure the
+ * scan source file is left untouched so the next intake pass can retry it,
+ * while the temporary workspace copy is always cleaned up (Grundregel).
  *
  * @param fileName - The file name in the scan input directory.
  * @returns The intake result for this file.
@@ -137,7 +155,7 @@ export async function ingestFile(fileName: string): Promise<IntakeResult> {
     let originalRef: string;
 
     try {
-        originalRef = await claimFile(fileName);
+        originalRef = await copyToWorkspace(fileName);
     } catch (error) {
         return {
             fileName,
@@ -146,8 +164,9 @@ export async function ingestFile(fileName: string): Promise<IntakeResult> {
         };
     }
 
+    let result: IngestionResult;
     try {
-        const result = await createIngestion(
+        result = await createIngestion(
             {
                 originalRef,
                 pageNumber: 1,
@@ -157,10 +176,8 @@ export async function ingestFile(fileName: string): Promise<IntakeResult> {
             },
             "PREPROCESSING",
         );
-
-        return { fileName, ok: true, result };
     } catch (error) {
-        await releaseFile(originalRef, fileName).catch(() => undefined);
+        await discardWorkspaceCopy(originalRef).catch(() => undefined);
 
         return {
             fileName,
@@ -168,6 +185,23 @@ export async function ingestFile(fileName: string): Promise<IntakeResult> {
             reason: error instanceof Error ? error.message : String(error),
         };
     }
+
+    const pipelineResult = await runPipeline(result.jobId);
+
+    if (pipelineResult.ok) {
+        await discardWorkspaceCopy(originalRef).catch(() => undefined);
+        await deleteScanSource(fileName).catch(() => undefined);
+        return { fileName, ok: true, result };
+    }
+
+    await discardWorkspaceCopy(originalRef).catch(() => undefined);
+
+    return {
+        fileName,
+        ok: false,
+        reason: pipelineResult.reason ?? "Pipeline failed",
+        result,
+    };
 }
 
 /**
