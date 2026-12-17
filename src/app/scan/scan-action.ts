@@ -28,8 +28,10 @@ export async function createTestDocument(
             {
                 originalRef: entry.originalRef,
                 pageNumber: 1,
+                source: "UPLOAD",
                 sourcePageCount: entry.sourcePageCount,
                 title,
+                mode: "BROWSER",
             },
             "PREPROCESSING",
         );
