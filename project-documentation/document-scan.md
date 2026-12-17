@@ -4,28 +4,23 @@
 
 Erfasst Dokumente aus verschiedenen Quellen und stellt sie in einer einheitlichen Form für AIEvaluation bereit. Scannen ist der Hauptanwendungsfall; Uploads und Importe sind zusätzliche Eingangswege, keine gesonderten Analyseverfahren.
 
-## Hardware-Scanner
+## Scan-Server (gemeinsamer Ordner)
 
-- Scannererkennung in der UI; verfügbare Geräte und unterstützte Einstellungen ermitteln.
-- Erster Zielscanner: Canon MAXIFY MB5150 unter Linux. SANE ist die bevorzugte Ausgangsbasis; konkrete Integration aus Node.js prüfen.
-- Manuelles Starten über die UI.
-- Auswahl von Scanner, DPI, Farbmodus, Papierformat, ADF/Flachbett und Simplex/Duplex soweit vom Gerät unterstützt.
-- Unterschiede zwischen Scannern mittels Adapter und Capability-Ermittlung abstrahieren. Fehlende Fähigkeiten deaktivieren/ausblenden statt voraussetzen.
-- Netzwerk- und/oder USB-Anbindung entsprechend der tatsächlichen Hardware ermöglichen; Container nur erforderliche Zugriffsrechte geben.
-- Status, Fortschritt, Verbindungsfehler, Papierstau, fehlendes Papier und abgebrochene/teilweise Scans verständlich anzeigen, soweit erkennbar. Teilergebnisse nicht unbemerkt als vollständigen Scan behandeln.
+Der Scan-Vorgang selbst verbleibt bei einem separaten Scan-Server. Diese Anwendung kennt den Scanner weder, detektiert ihn nicht und startet Scans nicht aktiv an. Der Scan-Server legt fertige Dokumente als Dateien in einen gemeinsam gemounteten Ordner ab; diese Anwendung übernimmt ab diesem Punkt den kompletten Weg bis zur Ablage im Ziel.
 
-### Hardware-Trigger
+- Gemeinsamer Ordner: auf dem Host aktuell `/srv/scan-inbox`, im App-Container unter `SCAN_INPUT_DIR` (Default `/scan-inbox`) erreichbar. Die Anwendung benötigt lediglich Lese-/Berechtigung auf diesen Ordner; keine USB-/Netzwerk-Scanneranbindung und keine Scanner-Treiber.
+- Eine abgelegte Datei entspricht einem Dokument. Reihenfolge und Mehrseitigkeit legt der Scan-Server über Dateinamen/Benennung fest; die Anwendung erhält die Datei(en) und führt sie als ein Dokument ein.
+- Zuverlässige Erkennung neuer Dateien im Ordner; Aufnahme erfolgt ohne offenen Browser (dauerhafter Ordner-Listener, siehe Roadmap-Punkt 4).
+- Doppelte/parallele Aufnahme desselben Dokuments ausgeschlossen; Aufnahme wird serialisiert. Neustarts der Anwendung verlieren keine Dokumente (Grundregel Eingabe → Persistenz).
+- Fehler (z. B. NAS nicht erreichbar) werden in der UI angezeigt, sind nach Wiederherstellung wiederholbar; es gibt keinen verlorenen oder lokal ersetzten Dokumentpfad.
+- Unlesbare, ungültige oder unerwartete Dateien werden mit verständlichem Fehler markiert und nicht stillschweigend verworfen.
 
-Ein dauerhaft laufender Listener reagiert auf die Scan-Taste am Gerät und startet einen Scan aktiv vom Backend aus. Er muss unabhängig vom Browser und dessen Cookie-Zustand arbeiten.
+### Ablauf (Scan-Ordner → Ziel)
 
-Bei früheren Versuchen wurde nach Erinnerung des Nutzers die Betätigung der Taste erkannt, aber kein Scan daraus gestartet. Die tatsächliche Trigger-Schnittstelle, das Verhalten des MB5150 und die Möglichkeit, anschließend einen Scan zu initiieren, müssen am Gerät ermittelt werden; sie sind nicht als bereits verifiziert anzusehen.
-
-- Listener auch nach Neustart und Verbindungsunterbrechung verfügbar machen.
-- Benutzbare Scannerprofile für den Hardwaretrigger (z. B. Duplex/ADF, DPI, automatischer Archivierungsmodus, Standard-Storage).
-- Ein Auslösen soll nicht doppelt erfasste Jobs erzeugen. Scannerzugriff serialisieren.
-- Button-Trigger und UI-Scan verwenden denselben Scanpfad.
-- Auch bei ausgeschaltetem AI-Rechner erfassen und persistieren.
-- Wenn ein Gerät keinen unterstützten Button-Trigger bietet, bleibt manuelles Scannen in der UI möglich.
+1. Scan-Server legt fertiges Dokument als Datei im Scan-Ordner ab.
+2. Ordner-Listener erkennt die Datei und führt sie als `SCAN`-Erfassung im Kopflosmodus (`HEADLESS`) ein: Datei wird in den persistenten Arbeitsbereich übernommen und ein Job in `PREPROCESSING` angelegt.
+3. Der Job durchläuft die Stufen bis zur Ablage im konfigurierten Ziel (z. B. NAS-Stamm unter `STORAGE_ROOT`).
+4. Erst wenn die Ablage erfolgreich war, wird die Quelldatei aus dem Scan-Ordner entfernt (Grundregel Eingabe → Persistenz). Bei Fehlgeschlagenem bleibt die Datei unverändert im Scan-Ordner.
 
 ## Kamera und Foto-Upload
 
@@ -55,8 +50,9 @@ Eingabedaten dauerhaft sichern, bevor ein Auftrag als angenommen angezeigt wird.
 
 ## Prüfszenarien
 
-- Scanner erkennen, Einstellungen ändern, einseitig und duplex scannen; Vorschau zeigt Seiten in richtiger Erfassungsreihenfolge.
-- Scan-Taste auslösen, Browser geschlossen, Gaming-PC aus: Erfassung wird persistent angenommen; nach Modellstart wird sie verarbeitet.
-- Konkurrierende Trigger/UI-Scan verursachen keinen gleichzeitigen unkontrollierten Zugriff.
+- Scan-Server legt fertiges Dokument im Scan-Ordner ab: die Anwendung erkennt die Datei, nimmt sie als ein Dokument auf und zeigt die Seiten in richtiger Erfassungsreihenfolge.
+- Dokument im Scan-Ordner ablegen bei geschlossenem Browser: die Anwendung nimmt es automatisch auf und verarbeitet es bis zur Ablage; der Scan-Ordner wird erst nach erfolgreicher Ablage geleert.
+- NAS trennen: Fehler wird sichtbar, Dokument verbleibt unverändert im Scan-Ordner; NAS wieder verbinden: Ablage gelingt, Quelle ist leer.
+- Konkurrierende/parallele Erkennung desselben Dokuments erzeugt keine doppelten Jobs.
 - Smartphone: Foto aufnehmen, zweites hinzufügen, Reihenfolge ändern, hochladen und gemeinsam verarbeiten.
 - Ordner mit mehreren PDFs importieren, fehlerhafte PDF sichtbar markieren, übrige verarbeiten; Dry Run ändert keine Quelle.
