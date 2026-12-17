@@ -45,6 +45,9 @@ scan folder (SCAN_INPUT_DIR)
   in-flight guard) so the same file is never ingested twice at once.
 - **Restart-safe** – an initial intake pass runs on startup, so a file
   placed while the app was down is still picked up.
+- **Headless** – the watcher is started by the server at boot
+  (`src/instrumentation.ts`), independent of any open browser, so a document
+  dropped into the scan folder is picked up automatically (Roadmap Point 4).
 
 ## Navigation
 
