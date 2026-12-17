@@ -20,6 +20,7 @@ import {
     getWatcherState,
     startWatcher,
     stopWatcher,
+    triggerIntake,
 } from "./watcher";
 
 const fakeWatcher = {
@@ -148,5 +149,28 @@ describe("watcher.getPendingCount", () => {
 
         const count = await getPendingCount();
         expect(count).toBe(2);
+    });
+});
+
+describe("watcher.triggerIntake", () => {
+    it("runs an intake pass and records the result", async () => {
+        listPendingFiles.mockResolvedValue(["a.bin"]);
+        ingestAll.mockResolvedValue([{ fileName: "a.bin", ok: true }]);
+
+        const state = await triggerIntake();
+
+        expect(ingestAll).toHaveBeenCalledTimes(1);
+        expect(state.lastIngestOk).toBe(true);
+    });
+
+    it("records a failure reason when ingestion fails", async () => {
+        ingestAll.mockResolvedValue([
+            { fileName: "a.bin", ok: false, reason: "NAS unreachable" },
+        ]);
+
+        const state = await triggerIntake();
+
+        expect(state.lastIngestOk).toBe(false);
+        expect(state.lastIngestReason).toBe("NAS unreachable");
     });
 });

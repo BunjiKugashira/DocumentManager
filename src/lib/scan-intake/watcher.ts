@@ -53,6 +53,16 @@ export function getWatcherState(): WatcherState {
 }
 
 /**
+ * Publicly triggers a single intake pass (the "ingest now" affordance),
+ * guarded against concurrent runs.
+ *
+ * @returns The updated watcher state after the pass.
+ */
+export function triggerIntake(): Promise<WatcherState> {
+    return runIntakePass();
+}
+
+/**
  * Triggers a single intake pass, guarding against concurrent runs.
  *
  * @returns The updated watcher state after the pass.
