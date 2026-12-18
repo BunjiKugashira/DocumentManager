@@ -147,3 +147,24 @@ model Job {
   @@index([status])
   @@map("jobs")
 }
+
+// ---------------------------------------------------------------------------
+// Storage configuration (singleton-style: at most one row in practice)
+// ---------------------------------------------------------------------------
+
+model StorageConfig {
+  id         String   @id @default(uuid())
+  storageType String  @default("local")
+  rootPath   String
+  host       String?
+  port       Int?
+  share      String?
+  username   String?
+  ciphertext String?
+  iv         String?
+  authTag    String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("storage_config")
+}

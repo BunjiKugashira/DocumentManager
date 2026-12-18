@@ -5,6 +5,8 @@ import { promises as fsPromises } from "node:fs";
 import { isAbsolute, join, normalize, relative } from "node:path";
 import { pipeline } from "node:stream/promises";
 
+import { getStorageConfig } from "./config";
+
 /**
  * Outcome kinds of a storage attempt, as required by the spec.
  *
@@ -52,12 +54,36 @@ export function isSafeWorkspaceRef(sourceRef: string): boolean {
 }
 
 /**
+ * Resolves the archive root, preferring the value persisted in the database
+ * (configured via the settings UI) and falling back to `STORAGE_ROOT` from the
+ * environment when no persisted value exists or the database is unreachable.
+ *
+ * @returns The resolved root path, or `undefined` when none is available.
+ */
+async function resolveStorageRoot(): Promise<string | undefined> {
+    const fromEnv = process.env.STORAGE_ROOT?.trim();
+
+    try {
+        const config = await getStorageConfig();
+        const fromDatabase = config?.rootPath?.trim();
+
+        if (fromDatabase) {
+            return fromDatabase;
+        }
+    } catch {
+        // Database unavailable; fall back to the environment value.
+    }
+
+    return fromEnv ? fromEnv : undefined;
+}
+
+/**
  * Checks whether the NAS archive root is present and usable.
  *
  * @returns A strict result describing the availability.
  */
 export async function checkStorageAvailability(): Promise<StorageResult> {
-    const root = process.env.STORAGE_ROOT?.trim();
+    const root = await resolveStorageRoot();
 
     if (!root) {
         return { status: "not_configured" };
@@ -110,7 +136,7 @@ export async function storeDocument(
         throw new Error("unsafe destination path");
     }
 
-    const root = process.env.STORAGE_ROOT?.trim();
+    const root = await resolveStorageRoot();
 
     if (!root) {
         return { status: "not_configured" };
