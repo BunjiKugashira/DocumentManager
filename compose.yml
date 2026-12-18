@@ -19,9 +19,9 @@ services:
     volumes:
       - ./translations:/app/translations:ro
       - workspace-data:/data
-      - /srv/scan-inbox:/scan-inbox
+      - /home/user/scan-inbox:/scan-inbox
       # NAS archive root; the operator mounts the NAS at /srv/nas-archive.
-      - /srv/nas-archive:/nas-archive
+      - /home/user/nas-archive:/nas-archive
     networks:
       - documentmanager-network
     restart: unless-stopped
