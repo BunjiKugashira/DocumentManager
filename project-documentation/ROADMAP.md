@@ -44,6 +44,14 @@ Der Scan-Trigger verbleibt beim Scan-Server; diese Anwendung beobachtet den geme
 
 ## B – AIEvaluation
 
+> **Status:** Die eigentliche Verarbeitung (DocumentPreprocessing →
+> DocumentReading → DocumentClassification) ist noch nicht implementiert. Als
+> Platzhalter für die Stufe „Verarbeitung" führt ein Pseudo-Agent (`src/lib/queue/agent.ts`,
+> `processDocument`) den Job durch die Statusmaschine und reicht das Ergebnis
+> an die konfigurierte NAS-Ausgabe weiter – er markiert das Dokument also als
+> verarbeitet, ohne OCR/Klassifizierung durchzuführen. Damit ist der
+> Flow Input → Verarbeitung → Output bereits durchgängig testbar.
+
 ### 5. DocumentPreprocessing
 - [ ] Automatische Leerseitenerkennung, Rotation und Deskew vor AI-Verarbeitung, Schärfe-/Kontrastverbesserung und Qualitätsprüfung.
 - [ ] Originale erhalten, UI-Vergleich/Seitenkorrektur, Wiederherstellen und Rescan-Markierung.
