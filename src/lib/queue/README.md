@@ -23,6 +23,11 @@ configuration itself.
   snapshot with separate active/waiting/failed counts, validating and
   applying status transitions, and re-arming failed jobs for retry.
 - `repository.ts` — Server-only Prisma data access for job rows.
+- `agent.ts` — Placeholder processing agent (Roadmap B – AIEvaluation). Until
+  the real DocumentPreprocessing → DocumentReading → DocumentClassification
+  pipeline lands (see project-documentation/ai-evaluation.md), it stands in
+  for the "Verarbeitung" stage by driving a job through the processing state
+  machine and handing it to the NAS output. Exposed as `processDocument`.
 
 ## Navigation
 

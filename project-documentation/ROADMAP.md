@@ -28,21 +28,29 @@ Bei jedem Meilenstein: die zugehörigen fachlichen Spezifikationen lesen, offene
 
 ### 3. Erster End-to-End-Durchlauf: Scan-Ordner → NAS
 Der Scanner liefert über einen separaten Scan-Server fertige Dokumente in einen gemeinsam gemounteten Ordner (aktuell `/srv/scan-inbox`, im Container unter `SCAN_INPUT_DIR` erreichbar). Diese Anwendung übernimmt ab dort den kompletten Weg bis zur Ablage.
-- [ ] Neue Dokumente im Scan-Ordner zuverlässig erkennen und aufnehmen (eine Datei = ein Dokument, Reihenfolge und Mehrseitigkeit erhalten).
-- [ ] Dateisystem-Storage-Adapter für den gemounteten NAS-Stamm: sicheres Schreiben, Kollisions- und Teilfehlerbehandlung, Zustand und Ziel in der UI sichtbar.
-- [ ] Grundregel Eingabe → Persistenz: Das Dokument wird genau dann aus dem Scan-Ordner entfernt, wenn es vollständig im NAS liegt; bei fehlgeschlagener Ablage (z. B. NAS nicht erreichbar) bleibt es unverändert erhalten.
-- [ ] Fehler (z. B. Verbindungsfehler zum NAS) werden in der UI angezeigt und sind nach Wiederherstellung wiederholbar; es gibt keinen verlorelen oder lokal ersetzten Dokumentpfad.
-- **Abnahme:** Dokument im Scan-Ordner ablegen → es erscheint im NAS am Zielort und der Scan-Ordner ist leer; NAS trennen → Fehler sichtbar, Dokument verbleibt im Scan-Ordner; NAS wieder verbinden → Ablage gelingt, Quelle leer. (NAS-Verfügbarkeit: mit echtem NAS nachprüfen.)
+- [x] Neue Dokumente im Scan-Ordner zuverlässig erkennen und aufnehmen (eine Datei = ein Dokument, Reihenfolge und Mehrseitigkeit erhalten).
+- [x] Dateisystem-Storage-Adapter für den gemounteten NAS-Stamm: sicheres Schreiben, Kollisions- und Teilfehlerbehandlung, Zustand und Ziel in der UI sichtbar.
+- [x] Grundregel Eingabe → Persistenz: Das Dokument wird genau dann aus dem Scan-Ordner entfernt, wenn es vollständig im NAS liegt; bei fehlgeschlagener Ablage (z. B. NAS nicht erreichbar) bleibt es unverändert erhalten.
+- [x] Fehler (z. B. Verbindungsfehler zum NAS) werden in der UI angezeigt und sind nach Wiederherstellung wiederholbar; es gibt keinen verlorelen oder lokal ersetzten Dokumentpfad.
+- **Abnahme:** Dokument im Scan-Ordner ablegen → es erscheint im NAS am Zielort und der Scan-Ordner ist leer; NAS trennen → Fehler sichtbar, Dokument verbleibt im Scan-Ordner; NAS wieder verbinden → Ablage gelingt, Quelle leer. (NAS-Verfügbarkeit: mit echtem NAS nachprüfen. Die Implementierung ist testabgedeckt; die NAS-abhängige Abnahme erfordert ein reales NAS.)
 - Spezifikation: [DocumentScan](document-scan.md), [DocumentStorage](document-storage.md).
 
 ### 4. Scan-Server-Betrieb dauerhaft und stabil
 Der Scan-Trigger verbleibt beim Scan-Server; diese Anwendung beobachtet den gemeinsamen Ordner dauerhaft.
-- [ ] Dauerhafter Ordner-Listener: Scans werden ohne offenen Browser automatisch aufgenommen und bis zur erfolgreichen NAS-Ablage nachvollziehbar weiterverarbeitet.
-- [ ] Doppelte/parallele Aufnahme desselben Dokuments ausgeschlossen; Neustarts der Anwendung verlieren keine Dokumente (Grundregel Eingabe → Persistenz).
-- **Abnahme:** Bei geschlossenem Browser im Scan-Ordner ablegen; Mini-PC nimmt das Dokument automatisch auf; bei erneuter Öffnung der UI sind Verlauf, Ablagezustand und Fehlerstatus sichtbar.
+- [x] Dauerhafter Ordner-Listener: Scans werden ohne offenen Browser automatisch aufgenommen und bis zur erfolgreichen NAS-Ablage nachvollziehbar weiterverarbeitet.
+- [x] Doppelte/parallele Aufnahme desselben Dokuments ausgeschlossen; Neustarts der Anwendung verlieren keine Dokumente (Grundregel Eingabe → Persistenz).
+- **Abnahme:** Bei geschlossenem Browser im Scan-Ordner ablegen; Mini-PC nimmt das Dokument automatisch auf; bei erneuter Öffnung der UI sind Verlauf, Ablagezustand und Fehlerstatus sichtbar. (Implementiert über `src/instrumentation.ts`, die den Listener beim Serverstart unabhängig vom Browser startet; die Abnahme auf dem Mini-PC mit echtem Scan-Server und NAS nachprüfen.)
 - Spezifikation: [DocumentScan](document-scan.md).
 
 ## B – AIEvaluation
+
+> **Status:** Die eigentliche Verarbeitung (DocumentPreprocessing →
+> DocumentReading → DocumentClassification) ist noch nicht implementiert. Als
+> Platzhalter für die Stufe „Verarbeitung" führt ein Pseudo-Agent (`src/lib/queue/agent.ts`,
+> `processDocument`) den Job durch die Statusmaschine und reicht das Ergebnis
+> an die konfigurierte NAS-Ausgabe weiter – er markiert das Dokument also als
+> verarbeitet, ohne OCR/Klassifizierung durchzuführen. Damit ist der
+> Flow Input → Verarbeitung → Output bereits durchgängig testbar.
 
 ### 5. DocumentPreprocessing
 - [ ] Automatische Leerseitenerkennung, Rotation und Deskew vor AI-Verarbeitung, Schärfe-/Kontrastverbesserung und Qualitätsprüfung.

@@ -23,7 +23,7 @@ Die folgenden Punkte werden beim jeweiligen Modul entschieden. Sie sind keine Au
 ## Technische Fragen
 
 - React-Framework mit passendem Server-Action-Konzept; Mechanismus für Statusaktualisierung und Dateiübertragungen unter Einhaltung der bestehenden Repository-Guidelines.
-- SANE-/Scanneranbindung aus Node.js, Netzwerkerkennung, konkrete Canon-Button-Schnittstelle. Erst am realen Gerät prüfen.
+- Benennung/Dateischema der fertigen Dokumente im gemeinsamen Scan-Ordner (eine Datei = ein Dokument, Reihenfolge/Mehrseitigkeit, Metadaten) und Abgleich mit dem separaten Scan-Server. Die Anbindung selbst erfolgt über den gemeinsamen Ordner (`SCAN_INPUT_DIR`), nicht über eine Scanner-API.
 - Bildverarbeitungsbibliotheken und geeignete Rotationserkennung (z. B. Tesseract als Hilfswerkzeug). Keine Festlegung auf OCR statt Vision.
 - PDF-Rendering und PDF-Generierung, Textebene/Positionsdaten, Erhalt bereits bestehender PDF-Inhalte.
 - Queue-Implementierung auf PostgreSQL, Recovery/Locking, Retry-Strategie, Worker-Topologie und Modellwechselstrategie.
@@ -33,7 +33,7 @@ Die folgenden Punkte werden beim jeweiligen Modul entschieden. Sie sind keine Au
 
 ## Nicht Teil des primären MVP
 
-- Weitere Hardwaretreiber außerhalb des eigenen Bedarfs; Adaptergrenzen bereits vorsehen, nicht jeden Scanner vorab unterstützen.
+- Scanner-Hardware und deren Treiber/Scanneranbindung liegen beim separaten Scan-Server, nicht in dieser Anwendung; diese kennt nur den gemeinsamen Ordner.
 - Plugin-SDK, Marketplace, universelle Import-/DMS-Plattform, native Desktop-/Mobile-App.
 - Monetarisierung, SaaS oder öffentlicher Betrieb, automatische Werbung/Tracking (Letzteres ausdrücklich nicht erwünscht).
 - Automatische WoL-Steuerung des Gaming-PCs, externe Scheduler/GPU-Lastregeln: nicht erforderlich; offline Queue ist der beschlossene Workflow.

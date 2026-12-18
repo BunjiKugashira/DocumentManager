@@ -43,6 +43,8 @@ describe("createIngestion", () => {
     it("creates session, document, page and job in one transaction", async () => {
         const result = await createIngestion({
             originalRef: "data/sess/test.png",
+            source: "UPLOAD",
+            mode: "BROWSER",
         });
 
         expect($transaction).toHaveBeenCalledTimes(1);
@@ -58,12 +60,16 @@ describe("createIngestion", () => {
         });
     });
 
-    it("uses UPLOAD source and BROWSER mode for the test path", async () => {
-        await createIngestion({ originalRef: "data/sess/test.png" });
+    it("uses the given source and mode on the session", async () => {
+        await createIngestion({
+            originalRef: "data/sess/test.png",
+            source: "SCAN",
+            mode: "HEADLESS",
+        });
 
         const [sessionData] = tx.session.create.mock.calls[0];
-        expect(sessionData.data.source).toBe("UPLOAD");
-        expect(sessionData.data.mode).toBe("BROWSER");
+        expect(sessionData.data.source).toBe("SCAN");
+        expect(sessionData.data.mode).toBe("HEADLESS");
     });
 
     it("links page and document to the new session and persists raw metadata", async () => {
@@ -72,6 +78,8 @@ describe("createIngestion", () => {
             title: "Invoice 2024",
             pageNumber: 3,
             sourcePageCount: 5,
+            source: "UPLOAD",
+            mode: "BROWSER",
         });
 
         const [documentArgs] = tx.document.create.mock.calls[0];
@@ -87,7 +95,14 @@ describe("createIngestion", () => {
     });
 
     it("creates the job in RECEIVED status at the requested stage", async () => {
-        await createIngestion({ originalRef: "data/sess/test.png" }, "READING");
+        await createIngestion(
+            {
+                originalRef: "data/sess/test.png",
+                source: "SCAN",
+                mode: "HEADLESS",
+            },
+            "READING",
+        );
 
         const [jobArgs] = tx.job.create.mock.calls[0];
         expect(jobArgs.data.sessionId).toBe("session-1");
@@ -97,7 +112,11 @@ describe("createIngestion", () => {
     });
 
     it("defaults to the PREPROCESSING stage when none is given", async () => {
-        await createIngestion({ originalRef: "data/sess/test.png" });
+        await createIngestion({
+            originalRef: "data/sess/test.png",
+            source: "UPLOAD",
+            mode: "BROWSER",
+        });
 
         const [jobArgs] = tx.job.create.mock.calls[0];
         expect(jobArgs.data.stage).toBe("PREPROCESSING");
@@ -107,12 +126,20 @@ describe("createIngestion", () => {
         tx.page.create.mockRejectedValue(new Error("disk full"));
 
         await expect(
-            createIngestion({ originalRef: "data/sess/test.png" }),
+            createIngestion({
+                originalRef: "data/sess/test.png",
+                source: "UPLOAD",
+                mode: "BROWSER",
+            }),
         ).rejects.toThrow("disk full");
     });
 
     it("always disconnects the client", async () => {
-        await createIngestion({ originalRef: "data/sess/test.png" });
+        await createIngestion({
+            originalRef: "data/sess/test.png",
+            source: "UPLOAD",
+            mode: "BROWSER",
+        });
 
         expect($disconnect).toHaveBeenCalledTimes(1);
     });

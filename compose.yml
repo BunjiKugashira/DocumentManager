@@ -12,10 +12,16 @@ services:
       HOSTNAME: 0.0.0.0
       WORKSPACE_DIR: /data
       SCAN_INPUT_DIR: /scan-inbox
+      # NAS archive root. Point this at the host path where the NAS is
+      # administratively mounted (e.g. via SMB/NFS). A missing/unreachable
+      # root is surfaced as an error, never substituted by a local dir.
+      STORAGE_ROOT: /nas-archive
     volumes:
       - ./translations:/app/translations:ro
       - workspace-data:/data
-      - /srv/scan-inbox:/scan-inbox
+      - /home/user/scan-inbox:/scan-inbox
+      # NAS archive root; the operator mounts the NAS at /srv/nas-archive.
+      - /home/user/nas-archive:/nas-archive
     networks:
       - documentmanager-network
     restart: unless-stopped

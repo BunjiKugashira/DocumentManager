@@ -3,7 +3,7 @@ import "server-only";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 import { PrismaClient } from "../../generated/prisma/client";
-import type { JobStage } from "../../generated/prisma/enums";
+import type { IngestionMode, IngestionSource, JobStage } from "../../generated/prisma/enums";
 
 /**
  * Input describing a newly ingested document page.
@@ -12,10 +12,14 @@ import type { JobStage } from "../../generated/prisma/enums";
  * @property title - Optional human-readable title for the document.
  * @property pageNumber - Optional 1-based page number within the source.
  * @property sourcePageCount - Total number of pages in the source document.
+ * @property source - The ingestion source (SCAN, UPLOAD, CAMERA).
+ * @property mode - The ingestion mode (INTERACTIVE, HEADLESS, BROWSER, BATCH).
  */
 export interface IngestionInput {
+    mode: IngestionMode;
     originalRef: string;
     pageNumber?: number;
+    source: IngestionSource;
     sourcePageCount?: number;
     title?: string;
 }
@@ -70,8 +74,8 @@ export async function createIngestion(
         const result = await prisma.$transaction(async (tx) => {
             const session = await tx.session.create({
                 data: {
-                    source: "UPLOAD",
-                    mode: "BROWSER",
+                    source: input.source,
+                    mode: input.mode,
                 },
             });
 

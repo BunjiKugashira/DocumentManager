@@ -44,7 +44,7 @@
     "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2"
   },
-  "version": "0.2.1",
+  "version": "0.3.0",
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
