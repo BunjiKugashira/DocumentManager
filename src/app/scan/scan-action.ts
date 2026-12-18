@@ -1,5 +1,6 @@
 "use server";
 
+import { processDocument } from "@/lib/queue/agent";
 import { createIngestion } from "@/lib/queue/ingestion";
 import { createTestWorkspaceEntry } from "@/lib/queue/workspace";
 import {
@@ -31,9 +32,12 @@ export interface IngestNowResult {
 }
 
 /**
- * Creates a synthetic test document: a raw file is written to the persistent
- * workspace, then the ingestion (session, document, page, job) is persisted
- * atomically. Raw data and status are only adopted after safe persistence.
+ * Creates a synthetic test document and drives it through the full
+ * Input → Verarbeitung → Output flow: a raw file is written to the
+ * persistent workspace, the ingestion (session, document, page, job) is
+ * persisted atomically, and the placeholder processing agent then moves the
+ * job to the NAS output. The client only sees success once the agent has
+ * handed the document to output.
  *
  * @param title - The human-readable title of the test document.
  * @returns A strict status shape for the client to validate.
@@ -55,6 +59,11 @@ export async function createTestDocument(
             },
             "PREPROCESSING",
         );
+
+        const processed = await processDocument(ingestion.jobId);
+        if (!processed.ok) {
+            return { status: "error" };
+        }
 
         return {
             status: "ok",

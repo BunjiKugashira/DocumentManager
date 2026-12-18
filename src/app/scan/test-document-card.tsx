@@ -12,8 +12,8 @@ type CreateState = "idle" | "working" | "ok" | "error";
 
 /**
  * Renders the test-document card: an optional title input and a button that
- * creates a synthetic document persisted to the queue for practical
- * verification.
+ * creates a synthetic document, drives it through the placeholder processing
+ * agent, and reports the outcome for practical verification.
  *
  * @returns The test-document card.
  */

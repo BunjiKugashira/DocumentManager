@@ -17,7 +17,9 @@ The scan page and any scan-specific components or server actions.
   creates a synthetic document persisted to the queue for practical
   verification.
 - `scan-action.ts` — Server actions: `getScanFolderStatus`, `ingestNow`, and
-  `createTestDocument`.
+  `createTestDocument`. `createTestDocument` drives the new job through the
+  placeholder processing agent (see `src/lib/queue/agent.ts`) so the
+  Input → Verarbeitung → Output flow is exercised end to end.
 - `scan-page.test.tsx` — Presentation tests for the scan page (jsdom).
 
 ## Behavior
