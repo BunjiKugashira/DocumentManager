@@ -13,12 +13,12 @@ Primär wird das Projekt für den eigenen Bedarf entwickelt: Mini-PC im Dauerbet
 | Datei | Inhalt |
 |---|---|
 | [ROADMAP.md](ROADMAP.md) | Reihenfolge, Inkremente und praktisch prüfbare Abnahmen |
-| [docs/architecture.md](docs/architecture.md) | Stack, Modulgrenzen, Workflow, Persistenz, Queue, Sicherheit |
-| [docs/document-scan.md](docs/document-scan.md) | Scanner, Trigger, Kamera, Upload und Import |
-| [docs/ai-evaluation.md](docs/ai-evaluation.md) | Bildverarbeitung, Vision-Transcript, Tool-Calling-Agent und Klassifizierung |
-| [docs/document-storage.md](docs/document-storage.md) | NAS, Dateiformate, Links, PDF-/ZIP-Export, Cloud-Speicher |
-| [docs/ui.md](docs/ui.md) | Responsivität, Sprache, Themes, Cookies, Status und Bedienung |
-| [docs/open-decisions.md](docs/open-decisions.md) | Noch offene Entscheidungen und explizite Abgrenzungen |
+| [architecture.md](architecture.md) | Stack, Modulgrenzen, Workflow, Persistenz, Queue, Sicherheit |
+| [document-scan.md](document-scan.md) | Scanner, Trigger, Kamera, Upload und Import |
+| [ai-evaluation.md](ai-evaluation.md) | Bildverarbeitung, Vision-Transcript, Tool-Calling-Agent und Klassifizierung |
+| [document-storage.md](document-storage.md) | NAS, Dateiformate, Links, PDF-/ZIP-Export, Cloud-Speicher |
+| [ui.md](ui.md) | Responsivität, Sprache, Themes, Cookies, Status und Bedienung |
+| [open-decisions.md](open-decisions.md) | Noch offene Entscheidungen und explizite Abgrenzungen |
 
 ## Leseregeln für Copilot
 
